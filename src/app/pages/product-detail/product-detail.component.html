@@ -1,0 +1,75 @@
+<div class="detail-container">
+  @if (loading()) {
+    <div class="loading-container">
+      <mat-spinner diameter="48"></mat-spinner>
+      <p>Загрузка...</p>
+    </div>
+  }
+
+  @if (!loading() && product(); as p) {
+    <div class="back-bar">
+      <a mat-button routerLink="/products" class="back-button">
+        <mat-icon>arrow_back</mat-icon>
+        Назад в каталог
+      </a>
+    </div>
+
+    <div class="detail-content">
+      <div class="detail-image-section">
+        <div class="image-wrapper">
+          <img [src]="p.image" [alt]="p.name" class="detail-image" />
+          <span class="stock-badge" [class.out-of-stock]="!p.inStock">
+            {{ p.inStock ? 'В наличии' : 'Нет в наличии' }}
+          </span>
+        </div>
+      </div>
+
+      <div class="detail-info-section">
+        <span class="detail-category">{{ p.category }}</span>
+        <h1 class="detail-title">{{ p.name }}</h1>
+
+        <div class="detail-rating">
+          @for (s of getStars(p.rating); track $index) {
+            <mat-icon class="star filled">star</mat-icon>
+          }
+          @for (s of getEmptyStars(p.rating); track $index) {
+            <mat-icon class="star empty">star_border</mat-icon>
+          }
+          <span class="rating-text">{{ p.rating }} из 5</span>
+        </div>
+
+        <div class="detail-price">{{ formatPrice(p.price) }}</div>
+
+        <mat-divider></mat-divider>
+
+        <div class="detail-description">
+          <h3>Описание</h3>
+          <p>{{ p.description }}</p>
+        </div>
+
+        <mat-divider></mat-divider>
+
+        <div class="detail-specs">
+          <div class="spec-row">
+            <span class="spec-label">Бренд</span>
+            <span class="spec-value">{{ p.brand }}</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-label">Категория</span>
+            <span class="spec-value">{{ p.category }}</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-label">Наличие</span>
+            <span class="spec-value" [class.in-stock]="p.inStock" [class.out-of-stock]="!p.inStock">
+              {{ p.inStock ? 'В наличии' : 'Нет в наличии' }}
+            </span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-label">Артикул</span>
+            <span class="spec-value">ART-{{ p.id.toString().padStart(6, '0') }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -1,0 +1,189 @@
+<div class="product-list-container">
+  <!-- Filters toolbar -->
+  <div class="filters-bar">
+    <div class="filters-row">
+      <mat-form-field appearance="outline" class="search-field">
+        <mat-label>Поиск товаров</mat-label>
+        <input matInput placeholder="Введите название..." (input)="onSearch($event)" />
+        <mat-icon matPrefix>search</mat-icon>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="category-field">
+        <mat-label>Категория</mat-label>
+        <mat-select (selectionChange)="onCategoryChange($event.value)" [value]="selectedCategory()">
+          <mat-option value="">Все категории</mat-option>
+          @for (cat of categories; track cat) {
+            <mat-option [value]="cat">{{ cat }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="sort-field">
+        <mat-label>Сортировка</mat-label>
+        <mat-select (selectionChange)="onSortChange($event.value)" [value]="sortOrder()">
+          <mat-option value="none">По умолчанию</mat-option>
+          <mat-option value="asc">Цена: по возрастанию</mat-option>
+          <mat-option value="desc">Цена: по убыванию</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-button-toggle-group
+        [value]="viewMode()"
+        (change)="viewMode.set($event.value)"
+        class="view-toggle"
+        aria-label="Режим отображения"
+      >
+        <mat-button-toggle value="grid">
+          <mat-icon>grid_view</mat-icon>
+        </mat-button-toggle>
+        <mat-button-toggle value="table">
+          <mat-icon>view_list</mat-icon>
+        </mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+
+    <div class="results-count">
+      Найдено товаров: <strong>{{ totalFiltered() }}</strong>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  @if (loading()) {
+    <div class="loading-container">
+      <mat-spinner diameter="48"></mat-spinner>
+      <p>Загрузка товаров...</p>
+    </div>
+  }
+
+  <!-- Empty state -->
+  @if (!loading() && totalFiltered() === 0) {
+    <div class="empty-state">
+      <mat-icon class="empty-icon">search_off</mat-icon>
+      <h3>Ничего не найдено</h3>
+      <p>Попробуйте изменить параметры поиска или фильтрации</p>
+    </div>
+  }
+
+  <!-- Grid View -->
+  @if (!loading() && viewMode() === 'grid' && totalFiltered() > 0) {
+    <div class="products-grid">
+      @for (product of paginatedProducts(); track product.id) {
+        <mat-card class="product-card" [routerLink]="['/products', product.id]">
+          <div class="card-image-wrapper">
+            <img
+              [src]="product.image"
+              [alt]="product.name"
+              class="card-image"
+              loading="lazy"
+            />
+            <span class="stock-badge" [class.out-of-stock]="!product.inStock">
+              {{ product.inStock ? 'В наличии' : 'Нет в наличии' }}
+            </span>
+          </div>
+          <mat-card-content>
+            <span class="card-category">{{ product.category }}</span>
+            <h3 class="card-title">{{ product.name }}</h3>
+            <div class="card-rating">
+              @for (s of getStars(product.rating); track $index) {
+                <mat-icon class="star filled">star</mat-icon>
+              }
+              @for (s of getEmptyStars(product.rating); track $index) {
+                <mat-icon class="star empty">star_border</mat-icon>
+              }
+              <span class="rating-value">{{ product.rating }}</span>
+            </div>
+            <div class="card-footer">
+              <span class="card-price">{{ formatPrice(product.price) }}</span>
+              <span class="card-brand">{{ product.brand }}</span>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      }
+    </div>
+  }
+
+  <!-- Table View -->
+  @if (!loading() && viewMode() === 'table' && totalFiltered() > 0) {
+    <div class="table-container">
+      <table mat-table [dataSource]="paginatedProducts()" class="products-table">
+        <!-- Image -->
+        <ng-container matColumnDef="image">
+          <th mat-header-cell *matHeaderCellDef>Фото</th>
+          <td mat-cell *matCellDef="let product">
+            <img [src]="product.image" [alt]="product.name" class="table-image" loading="lazy" />
+          </td>
+        </ng-container>
+
+        <!-- Name -->
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef>Название</th>
+          <td mat-cell *matCellDef="let product">
+            <div class="table-name">{{ product.name }}</div>
+            <div class="table-brand">{{ product.brand }}</div>
+          </td>
+        </ng-container>
+
+        <!-- Category -->
+        <ng-container matColumnDef="category">
+          <th mat-header-cell *matHeaderCellDef>Категория</th>
+          <td mat-cell *matCellDef="let product">{{ product.category }}</td>
+        </ng-container>
+
+        <!-- Price -->
+        <ng-container matColumnDef="price">
+          <th mat-header-cell *matHeaderCellDef>Цена</th>
+          <td mat-cell *matCellDef="let product" class="table-price">
+            {{ formatPrice(product.price) }}
+          </td>
+        </ng-container>
+
+        <!-- In Stock -->
+        <ng-container matColumnDef="inStock">
+          <th mat-header-cell *matHeaderCellDef>Наличие</th>
+          <td mat-cell *matCellDef="let product">
+            <span class="stock-chip" [class.in-stock]="product.inStock" [class.out-of-stock]="!product.inStock">
+              {{ product.inStock ? 'В наличии' : 'Нет' }}
+            </span>
+          </td>
+        </ng-container>
+
+        <!-- Rating -->
+        <ng-container matColumnDef="rating">
+          <th mat-header-cell *matHeaderCellDef>Рейтинг</th>
+          <td mat-cell *matCellDef="let product">
+            <div class="table-rating">
+              <mat-icon class="star filled small">star</mat-icon>
+              <span>{{ product.rating }}</span>
+            </div>
+          </td>
+        </ng-container>
+
+        <!-- Actions -->
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef></th>
+          <td mat-cell *matCellDef="let product">
+            <a mat-icon-button [routerLink]="['/products', product.id]" aria-label="Подробнее">
+              <mat-icon>arrow_forward</mat-icon>
+            </a>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="table-row"></tr>
+      </table>
+    </div>
+  }
+
+  <!-- Paginator -->
+  @if (!loading() && totalFiltered() > 0) {
+    <mat-paginator
+      [length]="totalFiltered()"
+      [pageSize]="pageSize()"
+      [pageIndex]="pageIndex()"
+      [pageSizeOptions]="[6, 12, 24, 30]"
+      (page)="onPageChange($event)"
+      showFirstLastButtons
+      aria-label="Выберите страницу"
+    ></mat-paginator>
+  }
+</div>
